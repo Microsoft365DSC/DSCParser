@@ -12,7 +12,7 @@
     RootModule = 'DSCParser.psm1'
 
     # Version number of this module.
-    ModuleVersion = '3.1.0.8'
+    ModuleVersion = '3.1.0.9'
 
     # ID used to uniquely identify this module
     GUID = 'e168239a-233d-468d-9025-d6dfc0e4e2b6'
@@ -110,10 +110,7 @@
             IconUri = 'https://github.com/Microsoft365DSC/DSCParser/blob/master/Images/DSCParser.png?raw=true'
 
             # ReleaseNotes of this module
-            ReleaseNotes = '* Parsed resources now report their offsets and lines in the source.
-* ParseConfiguration lists the Node statements a conversion passed over.
-* ConvertFromDscObject gains a literal-only mode with refusals and line endings.
-* A parse can use its own keyword set and warning sink.'
+            ReleaseNotes = '* Update .NET version and dependencies.'
         } # End of PSData hashtable
 
     } # End of PrivateData hashtable
