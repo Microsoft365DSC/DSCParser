@@ -12,7 +12,7 @@
     RootModule = 'DSCParser.psm1'
 
     # Version number of this module.
-    ModuleVersion = '3.1.0.9'
+    ModuleVersion = '3.1.0.10'
 
     # ID used to uniquely identify this module
     GUID = 'e168239a-233d-468d-9025-d6dfc0e4e2b6'
@@ -110,7 +110,7 @@
             IconUri = 'https://github.com/Microsoft365DSC/DSCParser/blob/master/Images/DSCParser.png?raw=true'
 
             # ReleaseNotes of this module
-            ReleaseNotes = '* Update .NET version and dependencies.'
+            ReleaseNotes = '* ConvertTo-DSCObject can read the resources of a module from its schema cache file.'
         } # End of PSData hashtable
 
     } # End of PrivateData hashtable
