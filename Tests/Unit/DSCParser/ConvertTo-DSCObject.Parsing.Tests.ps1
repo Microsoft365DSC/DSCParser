@@ -223,14 +223,26 @@ Describe 'ConvertTo-DSCObject -Content' {
     }
 
     Context 'When the configuration imports a module installed in a single version' {
-        It 'Should parse even though the requested version is not the installed one' {
+        It 'Should parse a configuration for another version with resource information <Description>' -TestCases @(
+            @{ Description = 'from the module'; HasModule = $true }
+            @{ Description = 'without a module'; HasModule = $false }
+        ) {
+            param ($HasModule)
+
+            [DSCParser.PSDSC.DscKeywordRegistry]::Reset()
+            $resourceInfo = $script:MofResources
+            if (-not $HasModule)
+            {
+                $resourceInfo = @($script:MofResources | Select-Object -Property * -ExcludeProperty Module)
+            }
+
             $content = New-TestConfiguration -ModuleVersion '99.0.0' -Body @'
         DscParserTestFile StrippedVersion
         {
             Path = 'C:\temp\stripped.txt'
         }
 '@
-            $parsed = @(ConvertTo-DSCObject -Content $content -DscResourceInfo $script:MofResources -WarningAction SilentlyContinue)
+            $parsed = @(ConvertTo-DSCObject -Content $content -DscResourceInfo $resourceInfo -WarningAction SilentlyContinue)
 
             $parsed.Count | Should -Be 1
             $parsed[0].ResourceInstanceName | Should -Be 'StrippedVersion'

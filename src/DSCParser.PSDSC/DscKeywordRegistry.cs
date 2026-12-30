@@ -122,7 +122,10 @@ namespace DSCParser.PSDSC
         /// Ensures the resources of a module are registered as dynamic keywords.
         /// </summary>
         /// <param name="moduleName">The module to register.</param>
-        /// <param name="version">The required version, or null for every installed version.</param>
+        /// <param name="version">
+        /// The required version, or null for every installed version. When it is not installed and the module
+        /// has only one installed version, that version is registered.
+        /// </param>
         /// <returns>False when no matching module is installed.</returns>
         public static bool EnsureRegistered(string moduleName, Version? version)
         {
@@ -140,6 +143,15 @@ namespace DSCParser.PSDSC
             }
 
             PSModuleInfo[] modules = ResolveModules(moduleName, version);
+            if (modules.Length == 0 && version is not null)
+            {
+                PSModuleInfo[] installed = ResolveModules(moduleName, null);
+                if (installed.Select(module => module.Version).Distinct().Count() == 1)
+                {
+                    modules = installed;
+                }
+            }
+
             if (modules.Length == 0)
             {
                 return false;
