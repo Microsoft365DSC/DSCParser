@@ -53,8 +53,8 @@ $Script:AssemblyLoaded = Initialize-DscParserAssembly
     Reads the resource keywords of a schema cache file.
 
 .DESCRIPTION
-    Reads each file once per session. Returns the module name and the keyword set of the cache, or
-    nothing when the file is missing, has a different format or does not match the module files next to it.
+    Reads each file once per session. Returns the module name and the keywords of the cache, or nothing
+    when the file is missing or cannot be used for the module next to it.
 
 .PARAMETER Path
     The path to the schema cache file in the folder of the module it describes.
@@ -62,7 +62,7 @@ $Script:AssemblyLoaded = Initialize-DscParserAssembly
 function Get-DscSchemaCacheKeyword
 {
     [CmdletBinding()]
-    [OutputType([System.Collections.Hashtable])]
+    [OutputType('DSCParser.PSDSC.DscSchemaCacheFile')]
     param
     (
         [Parameter(Mandatory = $true)]
@@ -80,37 +80,12 @@ function Get-DscSchemaCacheKeyword
     $cacheKey = "$($file.FullName)|$($file.Length)|$($file.LastWriteTimeUtc.Ticks)"
     if (-not $Script:SchemaCaches.ContainsKey($cacheKey))
     {
+        $skipReason = $null
         $Script:SchemaCaches[$cacheKey] = $null
-
-        # Line 1 is the header with the line number of every keyword, line 2 lists the source files
-        $lines = [System.IO.File]::ReadAllLines($file.FullName)
-        $header = ConvertFrom-Json -InputObject $lines[0]
-        if ($header.formatVersion -ne 2)
+        $Script:SchemaCaches[$cacheKey] = [DSCParser.PSDSC.DscSchemaCacheFile]::Read($file.FullName, [ref] $skipReason)
+        if (-not [System.String]::IsNullOrEmpty($skipReason))
         {
-            Write-Verbose -Message "The schema cache '$Path' has the unsupported format version '$($header.formatVersion)'."
-            return
-        }
-
-        $sources = ConvertFrom-Json -InputObject $lines[1]
-        foreach ($source in $sources.PSObject.Properties)
-        {
-            $sourceFile = [System.IO.FileInfo]::new((Join-Path -Path $file.DirectoryName -ChildPath $source.Name.Replace('\', '/')))
-            if (-not $sourceFile.Exists -or $sourceFile.Length -ne $source.Value.length)
-            {
-                Write-Verbose -Message "The schema cache '$Path' does not match the file '$($source.Name)'."
-                return
-            }
-        }
-
-        $keywordEntries = @()
-        foreach ($keyword in $header.index.PSObject.Properties)
-        {
-            $keywordEntries += ConvertFrom-Json -InputObject $lines[$keyword.Value]
-        }
-
-        $Script:SchemaCaches[$cacheKey] = @{
-            ModuleName = $header.module.name
-            Keywords   = [DSCParser.PSDSC.DscKeywordSet]::FromSchemaCache($keywordEntries)
+            Write-Verbose -Message "The schema cache '$Path' is not used. $skipReason"
         }
     }
 
