@@ -205,7 +205,6 @@ Configuration ClassBased
         }
 
         BeforeEach {
-            Mock -ModuleName DSCParser -CommandName Get-DscResourceV2 -MockWith { throw 'The module must not be analyzed.' }
             $script:CacheFolder = Join-Path -Path $TestDrive -ChildPath ([System.Guid]::NewGuid().ToString())
         }
 
@@ -216,7 +215,7 @@ Configuration ClassBased
             $result = @(ConvertTo-DSCObject -Path $script:ValidConfigurationPath -SchemaCachePath (New-TestSchemaCache -Folder $script:CacheFolder))
 
             ConvertTo-Json -InputObject $result -Depth 5 | Should -Be (ConvertTo-Json -InputObject $expected -Depth 5)
-            Should -Invoke -ModuleName DSCParser -CommandName Get-DscResourceV2 -Exactly 0
+            InModuleScope -ModuleName DSCParser { $Script:DscResourceCache | Should -BeNullOrEmpty }
         }
 
         It 'Should analyze the module when the cache <Reason>' -TestCases @(
@@ -227,16 +226,20 @@ Configuration ClassBased
 
             $path = New-TestSchemaCache -Folder $script:CacheFolder @Parameters
 
-            { ConvertTo-DSCObject -Path $script:ValidConfigurationPath -SchemaCachePath $path -ErrorAction SilentlyContinue } |
-                Should -Throw -ExpectedMessage '*must not be analyzed*'
+            $result = @(ConvertTo-DSCObject -Path $script:ValidConfigurationPath -SchemaCachePath $path)
+
+            $result.Count | Should -Be 2
+            InModuleScope -ModuleName DSCParser { $Script:DscResourceCache.Name | Should -Contain 'DscParserTestCimHost' }
         }
 
         It 'Should analyze the modules when the configuration imports another module' {
             $content = (Get-Content -Path $script:ValidConfigurationPath -Raw) -replace '(?m)^\s*Import-DscResource.*$', "`$0`n    Import-DscResource -ModuleName 'Other'"
             $path = New-TestSchemaCache -Folder $script:CacheFolder
 
-            { ConvertTo-DSCObject -Content $content -SchemaCachePath $path -ErrorAction SilentlyContinue } |
-                Should -Throw -ExpectedMessage '*must not be analyzed*'
+            $result = @(ConvertTo-DSCObject -Content $content -SchemaCachePath $path -WarningAction SilentlyContinue)
+
+            $result.Count | Should -Be 2
+            InModuleScope -ModuleName DSCParser { $Script:DscResourceCache.Name | Should -Contain 'DscParserTestCimHost' }
         }
     }
 }
